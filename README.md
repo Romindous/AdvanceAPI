@@ -1,9 +1,9 @@
-# CrazyAdvancementsAPI
+# AdvanceAPI
 
 
 ## About
 
-CrazyAdvancementsAPI is an API for creating and managing Advancements programmatically on Minecraft Spigot Servers
+Forked from CrazyAdvancementsAPI, which is an API for creating and managing Advancements programmatically.
 
 ## Differences From Previous Versions
 
