@@ -2,14 +2,14 @@ package eu.endercentral.crazy_advancements.advancement;
 
 import javax.annotation.Nullable;
 import eu.endercentral.crazy_advancements.CrazyAdvancementsAPI;
-import eu.endercentral.crazy_advancements.JSONMessage;
-import eu.endercentral.crazy_advancements.NameKey;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
-import net.md_5.bungee.api.chat.TextComponent;
 import net.minecraft.advancements.AdvancementType;
-import org.bukkit.Material;
+
+import org.bukkit.block.BlockType;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ItemType;
 
 /**
  * Represents the Display Information of an Advancement
@@ -20,174 +20,85 @@ import org.bukkit.inventory.ItemStack;
 public class AdvancementDisplay {
 	
 	private ItemStack icon;
-	private Component title, description;
+	private Component title, desc;
 	private AdvancementFrame frame;
-	private transient AdvancementVisibility vis;
-	private NameKey backgroundTexture;
-	private float x = 0, y = 0;
-	private Advancement positionOrigin;
-
-	//Material Constructors
-	
-	/**
-	 * 
-	 * @param icon Icon {@link Material}
-	 * @param title Title {@link JSONMessage}
-	 * @param description Description {@link JSONMessage}
-	 * @param frame {@link AdvancementFrame}
-	 * @param backgroundTexture Background texture path
-	 * @param visibility When an advancement is visible
-	 */
-	@Deprecated
-	public AdvancementDisplay(Material icon, JSONMessage title, JSONMessage description, AdvancementFrame frame, String backgroundTexture, AdvancementVisibility visibility) {
-		this(new ItemStack(icon), title, description, frame, backgroundTexture, visibility);
-	}
-
-	/**
-	 *
-	 * @param icon Icon {@link Material}
-	 * @param title Title {@link JSONMessage}
-	 * @param description Description {@link JSONMessage}
-	 * @param frame {@link AdvancementFrame}
-	 * @param visibility When an advancement is visible
-	 */
-	@Deprecated
-	public AdvancementDisplay(Material icon, JSONMessage title, JSONMessage description, AdvancementFrame frame, AdvancementVisibility visibility) {
-		this.icon = new ItemStack(icon);
-		this.title = title.getAdventure();
-		this.description = description.getAdventure();
-//		GsonComponentSerializer.gson().deserialize(ComponentSerializer.toString(title.json()));
-		this.frame = frame;
-		this.vis = visibility;
-	}
-
-	/**
-	 *
-	 * @param icon Icon {@link ItemStack}
-	 * @param title Title {@link JSONMessage}
-	 * @param description Description {@link JSONMessage}
-	 * @param frame {@link AdvancementFrame}
-	 * @param backgroundTexture Background texture path
-	 * @param visibility When an advancement is visible
-	 */
-	@Deprecated
-	public AdvancementDisplay(ItemStack icon, JSONMessage title, JSONMessage description, AdvancementFrame frame, String backgroundTexture, AdvancementVisibility visibility) {
-		this.icon = icon;
-		this.title = title.getAdventure();
-		this.description = description.getAdventure();
-//		GsonComponentSerializer.gson().deserialize(ComponentSerializer.toString(title.json()));
-		this.frame = frame;
-		this.backgroundTexture = new NameKey(backgroundTexture);
-		this.vis = visibility;
-	}
-
-	/**
-	 *
-	 * @param icon Icon {@link Material}
-	 * @param title Title {@link String}
-	 * @param description Description {@link String}
-	 * @param frame {@link AdvancementFrame}
-	 * @param backgroundTexture Background texture path
-	 * @param visibility When an advancement is visible
-	 */
-	@Deprecated
-	public AdvancementDisplay(Material icon, String title, String description, AdvancementFrame frame, String backgroundTexture, AdvancementVisibility visibility) {
-		this(new ItemStack(icon), CrazyAdvancementsAPI.msg.deserialize(title), CrazyAdvancementsAPI.msg.deserialize(description), frame, backgroundTexture, visibility);
-	}
-
-	/**
-	 *
-	 * @param icon Icon {@link Material}
-	 * @param title Title {@link String}
-	 * @param description Description {@link String}
-	 * @param frame {@link AdvancementFrame}
-	 * @param visibility When an advancement is visible
-	 */
-	public AdvancementDisplay(Material icon, String title, String description, AdvancementFrame frame, AdvancementVisibility visibility) {
-		this.icon = new ItemStack(icon);
-		this.title = CrazyAdvancementsAPI.msg.deserialize(title);
-		this.description = CrazyAdvancementsAPI.msg.deserialize(description);
-//		GsonComponentSerializer.gson().deserialize(ComponentSerializer.toString(title.json()));
-		this.frame = frame;
-		this.vis = visibility;
-	}
-	
-	/**
-	 * 
-	 * @param icon Icon {@link ItemStack}
-	 * @param title Title {@link String}
-	 * @param description Description {@link String}
-	 * @param frame {@link AdvancementFrame}
-	 * @param visibility When an advancement is visible
-	 */
-	public AdvancementDisplay(ItemStack icon, String title, String description, AdvancementFrame frame, AdvancementVisibility visibility) {
-		this(icon, CrazyAdvancementsAPI.msg.deserialize(title), CrazyAdvancementsAPI.msg.deserialize(description), frame, visibility);
-	}
-
-	/**
-	 *
-	 * @param icon Icon {@link ItemStack}
-	 * @param title Title {@link String}
-	 * @param description Description {@link String}
-	 * @param frame {@link AdvancementFrame}
-	 * @param backgroundTexture Background texture path
-	 * @param visibility When an advancement is visible
-	 */
-	public AdvancementDisplay(ItemStack icon, String title, String description, AdvancementFrame frame, String backgroundTexture, AdvancementVisibility visibility) {
-		this(icon, CrazyAdvancementsAPI.msg.deserialize(title), CrazyAdvancementsAPI.msg.deserialize(description), frame, backgroundTexture, visibility);
-	}
-
-	//ItemStack constructors
+	private AdvancementVisibility vis;
+	private @Nullable Key back;
 
 	/**
 	 *
 	 * @param icon Icon {@link ItemStack}
 	 * @param title Title {@link Component}
-	 * @param description Description {@link Component}
+	 * @param desc Description {@link Component}
 	 * @param frame {@link AdvancementFrame}
-	 * @param visibility When an advancement is visible
+	 * @param vis When an advancement is visible
 	 */
-	public AdvancementDisplay(ItemStack icon, Component title, Component description, AdvancementFrame frame, AdvancementVisibility visibility) {
+	public AdvancementDisplay(ItemStack icon, Component title, Component desc, AdvancementFrame frame, Key back, AdvancementVisibility vis) {
 		this.icon = icon;
 		this.title = title;
-		this.description = description;
+		this.desc = desc;
 		this.frame = frame;
-		this.vis = visibility;
+		this.back = back;
+		this.vis = vis;
 	}
 
-	/**
-	 *
-	 * @param icon Icon {@link ItemStack}
-	 * @param title Title {@link Component}
-	 * @param description Description {@link Component}
-	 * @param frame {@link AdvancementFrame}
-	 * @param visibility When an advancement is visible
-	 */
-	public AdvancementDisplay(ItemStack icon, Component title, Component description, AdvancementFrame frame, String backgroundTexture, AdvancementVisibility visibility) {
-		this.icon = icon;
-		this.title = title;
-		this.description = description;
-		this.frame = frame;
-		this.backgroundTexture = new NameKey(backgroundTexture);
-		this.vis = visibility;
-	}
+    private AdvancementDisplay() {}
 
-	/**
-	 *
-	 * @param icon Icon {@link ItemStack}
-	 * @param title Title {@link Component}
-	 * @param description Description {@link Component}
-	 * @param frame {@link AdvancementFrame}
-	 * @param visibility When an advancement is visible
-	 */
-	public AdvancementDisplay(ItemStack icon, Component title, Component description, AdvancementFrame frame, NameKey backgroundTexture, AdvancementVisibility visibility) {
-		this.icon = icon;
-		this.title = title;
-		this.description = description;
-		this.frame = frame;
-		this.backgroundTexture = backgroundTexture;
-		this.vis = visibility;
-	}
+    public record Builder(AdvancementDisplay build) {
+
+        public Builder(final ItemType icon) {
+            this(new AdvancementDisplay());
+            title(" ").describe(" ").frame(AdvancementFrame.TASK)
+                .icon(icon).visible(AdvancementVisibility.VANILLA);
+        }
+
+        public Builder(final ItemStack icon) {
+            this(new AdvancementDisplay());
+            title(" ").describe(" ").frame(AdvancementFrame.TASK)
+                .icon(icon).visible(AdvancementVisibility.VANILLA);
+        }
+
+        public Builder icon(final ItemStack it) {
+            build.icon(it); return this;
+        }
+
+        public Builder icon(final ItemType it) {
+            build.icon(it); return this;
+        }
+
+        public Builder title(final String title) {
+            build.title(title); return this;
+        }
+
+        public Builder title(final Component title) {
+            build.title(title); return this;
+        }
+
+        public Builder describe(final String desc) {
+            build.description(desc); return this;
+        }
+
+        public Builder describe(final Component desc) {
+            build.description(desc); return this;
+        }
+
+        public Builder frame(final AdvancementFrame frame) {
+            build.frame(frame); return this;
+        }
+
+        public Builder back(final Key back) {
+            build.background(back); return this;
+        }
+
+        public Builder back(final BlockType back) {
+            build.background(Key.key(back.key().namespace(),
+                "block/" + back.key().value())); return this;
+        }
+
+        public Builder visible(final AdvancementVisibility vis) {
+            build.visibility(vis); return this;
+        }
+    }
 	
 	/**
 	 * Represents the Frame of an Advancement
@@ -232,28 +143,10 @@ public class AdvancementDisplay {
 		 * @param name The case-insensitive name
 		 * @return The AdvancementFrame
 		 */
-		public static AdvancementFrame parse(String name) {
-			for(AdvancementFrame frame : values()) {
-				if(frame.name().equalsIgnoreCase(name)) {
-					return frame;
-				}
-			}
-			return TASK;
-		}
-		
-		/**
-		 * Parses the AdvancementFrame by it's name
-		 * 
-		 * @param name The case-insensitive name
-		 * @return The AdvancementFrame or null if no matching Frame is found
-		 */
-		public static AdvancementFrame parseStrict(String name) {
-			for(AdvancementFrame frame : values()) {
-				if(frame.name().equalsIgnoreCase(name)) {
-					return frame;
-				}
-			}
-			return null;
+		public static AdvancementFrame parse(String name, final AdvancementFrame or) {
+			for (AdvancementFrame frame : values())
+                if (frame.name().equalsIgnoreCase(name)) return frame;
+			return or;
 		}
 		
 	}
@@ -262,17 +155,8 @@ public class AdvancementDisplay {
 	 * 
 	 * @return Icon {@link ItemStack}
 	 */
-	public ItemStack getIcon() {
+	public ItemStack icon() {
 		return icon;
-	}
-	
-	/**
-	 * 
-	 * @return Title {@link JSONMessage}
-	 */
-	@Deprecated
-	public JSONMessage getTitle() {
-		return new JSONMessage(new TextComponent(CrazyAdvancementsAPI.msg.serialize(title)));
 	}
 
 	/**
@@ -282,120 +166,39 @@ public class AdvancementDisplay {
 	public Component title() {
 		return title;
 	}
-	
-	/**
-	 * 
-	 * @return Description {@link JSONMessage}
-	 */
-	@Deprecated
-	public JSONMessage getDescription() {
-		return new JSONMessage(new TextComponent(CrazyAdvancementsAPI.msg.serialize(description)));
-	}
 
 	/**
 	 *
 	 * @return Title {@link Component}
 	 */
 	public Component description() {
-		return description;
+		return desc;
 	}
 	
 	/**
 	 * 
 	 * @return {@link AdvancementFrame}
 	 */
-	public AdvancementFrame getFrame() {
+	public AdvancementFrame frame() {
 		return frame;
 	}
-	
-	/**
-	 * 
-	 * @return Background texture path
-	 */
-	@Nullable
-	public String getBackgroundTexture() {
-		return backgroundTexture == null ? null : backgroundTexture.toString();
-	}
 
 	/**
 	 *
 	 * @return Background texture path
 	 */
 	@Nullable
-	public NameKey background() {
-		return backgroundTexture;
-	}
-	
-	/**
-	 * Sets the background texture
-	 * 
-	 * @param backgroundTexture Background Texture path
-	 */
-	@Deprecated
-	public void setBackgroundTexture(@Nullable String backgroundTexture) {
-		this.backgroundTexture = backgroundTexture == null ? null : new NameKey(backgroundTexture);
+	public Key background() {
+		return back;
 	}
 
 	/**
-	 * Sets the background texture
+	 * Sets the back texture
 	 *
-	 * @param background Background Texture path
+	 * @param back Background Texture path
 	 */
-	public void background(@Nullable NameKey background) {
-		this.backgroundTexture = background;
-	}
-	
-	/**
-	 * Gets the relative X coordinate
-	 * 
-	 * @return relative X coordinate
-	 */
-	public float getX() {
-		return x;
-	}
-	
-	/**
-	 * Gets the relative y coordinate
-	 * 
-	 * @return relative y coordinate
-	 */
-	public float getY() {
-		return y;
-	}
-	
-	/**
-	 * Gets the absolute x coordinate
-	 * 
-	 * @return absolute x coordinate
-	 */
-	public float generateX() {
-		if(getPositionOrigin() == null) {
-			return x;
-		} else {
-			return getPositionOrigin().getDisplay().generateX() + x;
-		}
-	}
-	
-	/**
-	 * Gets the absolute y coordinate
-	 * 
-	 * @return absolute y coordinate
-	 */
-	public float generateY() {
-		if(getPositionOrigin() == null) {
-			return y;
-		} else {
-			return getPositionOrigin().getDisplay().generateY() + y;
-		}
-	}
-	
-	/**
-	 * Gets the {@link AdvancementVisibility}
-	 * 
-	 * @return when an advancement is visible
-	 */
-	public AdvancementVisibility getVisibility() {
-		return vis != null ? vis : AdvancementVisibility.VANILLA;
+	public void background(@Nullable Key back) {
+		this.back = back;
 	}
 	
 	/**
@@ -405,31 +208,19 @@ public class AdvancementDisplay {
 	 * @return true if it should be currently visible
 	 */
 	public boolean isVisible(Player player, Advancement advancement) {
-		AdvancementVisibility visibility = getVisibility();
-		Advancement parent = advancement.getParent();
-		boolean parentVisible = parent == null || parent.getDisplay().isVisible(player, parent);
-		return parentVisible && visibility.isVisible(player, advancement) || advancement.isGranted(player) || (visibility.isAlwaysVisibleWhenAnyChildIsGranted() && advancement.isAnythingGrantedAfter(player));
+		AdvancementVisibility visibility = visibility();
+		Advancement parent = advancement.parent();
+		boolean parentVisible = parent == null || parent.display().isVisible(player, parent);
+		return parentVisible && visibility.isVisible(player, advancement) || advancement.isGranted(player) || (visibility.isAlwaysVisibleWhenAnyChildIsGranted() && advancement.isGrantedAfter(player));
 	}
-	
-	/**
-	 * 
-	 * @return the advancement that marks the origin of the coordinates
-	 */
-	public Advancement getPositionOrigin() {
-		return positionOrigin;
-	}
-	
-	
-	
-	
 	
 	/**
 	 * Changes the Icon
 	 * 
-	 * @param icon New Icon Material to display
+	 * @param icon New Icon ItemType to display
 	 */
-	public void setIcon(Material icon) {
-		this.icon = new ItemStack(icon);
+	public void icon(ItemType icon) {
+		this.icon = icon.createItemStack();
 	}
 	
 	/**
@@ -437,28 +228,8 @@ public class AdvancementDisplay {
 	 * 
 	 * @param icon New Icon to display
 	 */
-	public void setIcon(ItemStack icon) {
+	public void icon(ItemStack icon) {
 		this.icon = icon;
-	}
-	
-	/**
-	 * Changes the Title
-	 * 
-	 * @param title New title {@link JSONMessage}
-	 */
-	@Deprecated
-	public void setTitle(JSONMessage title) {
-		this.title = title.getAdventure();
-	}
-	
-	/**
-	 * Changes the Title
-	 * 
-	 * @param title New Title {@link String}
-	 */
-	@Deprecated
-	public void setTitle(String title) {
-		this.title = CrazyAdvancementsAPI.msg.deserialize(title);
 	}
 
 	/**
@@ -478,43 +249,23 @@ public class AdvancementDisplay {
 	public void title(Component title) {
 		this.title = title;
 	}
-	
+
 	/**
 	 * Changes the Description
-	 * 
-	 * @param description New description {@link JSONMessage}
+	 *
+	 * @param desc New Description {@link String}
 	 */
-	@Deprecated
-	public void setDescription(JSONMessage description) {
-		this.description = description.getAdventure();
-	}
-	
-	/**
-	 * Changes the Description
-	 * 
-	 * @param description New Description {@link String}
-	 */
-	@Deprecated
-	public void setDescription(String description) {
-		this.description = CrazyAdvancementsAPI.msg.deserialize(description);
+	public void description(String desc) {
+		this.desc = CrazyAdvancementsAPI.msg.deserialize(desc);
 	}
 
 	/**
 	 * Changes the Description
 	 *
-	 * @param description New Description {@link String}
+	 * @param desc New Description {@link Component}
 	 */
-	public void description(String description) {
-		this.title = CrazyAdvancementsAPI.msg.deserialize(description);
-	}
-
-	/**
-	 * Changes the Description
-	 *
-	 * @param description New Description {@link Component}
-	 */
-	public void description(Component description) {
-		this.title = description;
+	public void description(Component desc) {
+		this.desc = desc;
 	}
 	
 	/**
@@ -522,56 +273,27 @@ public class AdvancementDisplay {
 	 * 
 	 * @param frame New Frame
 	 */
-	public void setFrame(AdvancementFrame frame) {
+	public void frame(AdvancementFrame frame) {
 		this.frame = frame;
 	}
 	
 	/**
-	 * Changes the visibility
+	 * Changes the vis
 	 * 
-	 * @param visibility New Visibility
+	 * @param vis New Visibility
 	 */
-	public void setVisibility(AdvancementVisibility visibility) {
-		this.vis = visibility;
+	public void visibility(AdvancementVisibility vis) {
+		this.vis = vis;
 	}
-	
-	/**
-	 * Changes the relative coordinates
-	 * 
-	 * @param x relative x coordinate
-	 * @param y relative y coordinate
-	 */
-	public void setCoordinates(float x, float y) {
-		setX(x);
-		setY(y);
-	}
-	
-	/**
-	 * Changes the relative x coordinate
-	 * 
-	 * @param x relative x coordinate
-	 */
-	public void setX(float x) {
-		this.x = x;
-	}
-	
-	/**
-	 * Changes the relative y coordinate
-	 * 
-	 * @param y relative y coordinate
-	 */
-	public void setY(float y) {
-		this.y = y;
-	}
-	
-	/**
-	 * Changes the advancement that marks the origin of the coordinates
-	 * 
-	 * @param positionOrigin New position origin
-	 */
-	public void setPositionOrigin(@Nullable Advancement positionOrigin) {
-		this.positionOrigin = positionOrigin;
-	}
+
+    /**
+     * Gets the {@link AdvancementVisibility}
+     *
+     * @return when an advancement is visible
+     */
+    public AdvancementVisibility visibility() {
+        return vis != null ? vis : AdvancementVisibility.VANILLA;
+    }
 	
 	
 	

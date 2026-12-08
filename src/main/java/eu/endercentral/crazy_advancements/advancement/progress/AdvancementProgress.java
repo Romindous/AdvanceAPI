@@ -2,8 +2,8 @@ package eu.endercentral.crazy_advancements.advancement.progress;
 
 import com.google.common.collect.Iterables;
 import net.minecraft.advancements.AdvancementRequirements;
-import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.CriterionProgress;
+import net.minecraft.advancements.triggers.Criterion;
 
 import java.util.*;
 import java.util.stream.StreamSupport;

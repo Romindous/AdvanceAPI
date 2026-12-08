@@ -1,21 +1,14 @@
 package eu.endercentral.crazy_advancements.packet;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
-import org.bukkit.craftbukkit.entity.CraftPlayer;
-import org.bukkit.entity.Player;
-
-import eu.endercentral.crazy_advancements.NameKey;
+import java.util.*;
 import eu.endercentral.crazy_advancements.advancement.Advancement;
-import net.minecraft.advancements.AdvancementHolder;
+import io.papermc.paper.adventure.PaperAdventure;
+import net.kyori.adventure.key.Key;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket;
 import net.minecraft.resources.Identifier;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.entity.Player;
 
 /**
  * Represents an Advancements Packet
@@ -28,7 +21,7 @@ public class AdvancementsPacket {
 	private final Player player;
 	private final boolean reset;
 	private final List<Advancement> advancements;
-	private final List<NameKey> removedAdvancements;
+	private final List<Key> removedAdvancements;
 	
 	/**
 	 * Constructor for creating Advancement Packets
@@ -36,9 +29,9 @@ public class AdvancementsPacket {
 	 * @param player The target Player
 	 * @param reset Whether the Client will clear the Advancement Screen before adding the Advancements
 	 * @param advancements A list of advancements that should be added to the Advancement Screen
-	 * @param removedAdvancements A list of NameKeys which should be removed from the Advancement Screen
+	 * @param removedAdvancements A list of Keys which should be removed from the Advancement Screen
 	 */
-	public AdvancementsPacket(Player player, boolean reset, List<Advancement> advancements, List<NameKey> removedAdvancements) {
+	public AdvancementsPacket(Player player, boolean reset, List<Advancement> advancements, List<Key> removedAdvancements) {
 		this.player = player;
 		this.reset = reset;
 		this.advancements = advancements == null ? new ArrayList<>() : new ArrayList<>(advancements);
@@ -73,11 +66,11 @@ public class AdvancementsPacket {
 	}
 	
 	/**
-	 * Gets a copy of the list of the removed Advancement's NameKeys
+	 * Gets a copy of the list of the removed Advancement's Keys
 	 * 
-	 * @return The list containing the removed Advancement's NameKeys
+	 * @return The list containing the removed Advancement's Keys
 	 */
-	public List<NameKey> getRemovedAdvancements() {
+	public List<Key> getRemovedAdvancements() {
 		return new ArrayList<>(removedAdvancements);
 	}
 	
@@ -88,26 +81,23 @@ public class AdvancementsPacket {
 	 */
 	public ClientboundUpdateAdvancementsPacket build() {
 		//Create Lists
-		List<net.minecraft.advancements.AdvancementHolder> advancements = new ArrayList<>();
+		List<ClientboundUpdateAdvancementsPacket.PositionedAdvancement> advancements = new ArrayList<>();
 		Set<Identifier> removedAdvancements = new HashSet<>();
 		Map<Identifier, AdvancementProgress> progress = new HashMap<>();
 		
 		//Populate Lists
 		for(Advancement advancement : this.advancements) {
-			net.minecraft.advancements.Advancement nmsAdvancement = convertAdvancement(advancement);
-			advancements.add(new AdvancementHolder(advancement.getName().getMinecraftKey(), nmsAdvancement));
-			progress.put(advancement.getName().getMinecraftKey(), advancement.getProgress(getPlayer()).getNmsProgress());
+			advancements.add(PacketConverter.toNmsAdvancement(advancement));
+			progress.put(PaperAdventure.asVanilla(advancement.key()), advancement.getProgress(getPlayer()).getNmsProgress());
 		}
-		for(NameKey removed : this.removedAdvancements) {
-			removedAdvancements.add(removed.getMinecraftKey());
+		for(Key removed : this.removedAdvancements) {
+			removedAdvancements.add(PaperAdventure.asVanilla(removed));
 		}
 		
 		//Create Packet
+
+        player.sendMessage("hi2 " + advancements.size());
         return new ClientboundUpdateAdvancementsPacket(isReset(), advancements, removedAdvancements, progress, true);
-	}
-	
-	protected net.minecraft.advancements.Advancement convertAdvancement(Advancement advancement) {
-		return PacketConverter.toNmsAdvancement(advancement);
 	}
 	
 	/**
@@ -115,8 +105,7 @@ public class AdvancementsPacket {
 	 * 
 	 */
 	public void send() {
-		ClientboundUpdateAdvancementsPacket packet = build();
-		((CraftPlayer) getPlayer()).getHandle().connection.send(packet, null);
+		((CraftPlayer) getPlayer()).getHandle().connection.send(build(), null);
 	}
 	
 	

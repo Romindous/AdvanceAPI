@@ -1,23 +1,20 @@
 package eu.endercentral.crazy_advancements.advancement;
 
-import eu.endercentral.crazy_advancements.NameKey;
+
+import java.security.SecureRandom;
+import java.util.*;
 import eu.endercentral.crazy_advancements.advancement.AdvancementDisplay.AdvancementFrame;
 import eu.endercentral.crazy_advancements.advancement.criteria.Criteria;
 import eu.endercentral.crazy_advancements.advancement.progress.AdvancementProgress;
 import eu.endercentral.crazy_advancements.manager.AdvancementManager;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.key.Keyed;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.md_5.bungee.api.ChatColor;
-import net.md_5.bungee.api.chat.BaseComponent;
-import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-
-import javax.annotation.Nullable;
-import java.util.*;
 
 /**
  * Represents an Advancement
@@ -25,57 +22,40 @@ import java.util.*;
  * @author Axel
  * 
  */
-public class Advancement {
-	
-	private final NameKey name;
+public class Advancement implements Keyed {
+
+    private static final SecureRandom srnd = new SecureRandom();
+    private static final Key DEF_BACK = Key.key("block/stone");
+
+    private final Key name;
 	private final AdvancementDisplay display;
 	private Criteria criteria = new Criteria(1);
 	private AdvancementReward reward;
 	
 	private final Advancement parent;
-	private final HashSet<Advancement> children = new HashSet<>();
-	private final boolean childrenTracked;
-	
-	private final List<AdvancementFlag> flags;
-	private HashMap<String, Boolean> savedVisibilityStatus;
+	private final Set<Advancement> children = new HashSet<>();
+    private final List<AdvancementFlag> flags;
+
+	private HashMap<UUID, Boolean> savedVisibilityStatus;
+    private float dX = 0f, dY = 0f;
+    private int size;
 	
 	private final HashMap<String, AdvancementProgress> progressMap = new HashMap<>();
-	
-	/**
-	 * Constructor for Advancements with a parent
+
+    /**
+	 * Constructor for Advancements with a parent, will always add itself as a child
 	 * 
 	 * @param parent Parent advancement
 	 * @param name Unique Identifier
 	 * @param display The Display of the Advancement
 	 * @param flags The flags which apply to this Advancement
 	 */
-	public Advancement(@Nullable Advancement parent, NameKey name, AdvancementDisplay display, AdvancementFlag... flags) {
-		this.parent = parent;
-		this.childrenTracked = true;
-		if(this.parent != null) this.parent.addChild(this);
+	public Advancement(Advancement parent, Key name, AdvancementDisplay display, AdvancementFlag... flags) {
 		this.name = name;
 		this.display = display;
 		this.flags = Arrays.asList(flags);
-	}
-	
-	/**
-	 * Constructor for Advancements with a parent and the option to disable children tracking
-	 * 
-	 * @param parent Parent advancement
-	 * @param name Unique Identifier
-	 * @param display The Display of the Advancement
-	 * @param childrenTracking Whether children will be tracked. If false, direct children will not be cached resulting in methods like getRow() not containing
-	 * advancements after this one. Advancements before this one will also be missing these advancements for the respective methods. Also certain behavior like
-	 * AdvancementVisibility might not work as intended
-	 * @param flags The flags which apply to this Advancement
-	 */
-	public Advancement(@Nullable Advancement parent, NameKey name, AdvancementDisplay display, boolean childrenTracking, AdvancementFlag... flags) {
-		this.parent = null;
-		this.childrenTracked = childrenTracking;
-		if(this.parent != null) this.parent.addChild(this);
-		this.name = name;
-		this.display = display;
-		this.flags = Arrays.asList(flags);
+        this.parent = parent;
+        this.parent.addChild(this);
 	}
 	
 	/**
@@ -85,40 +65,21 @@ public class Advancement {
 	 * @param display The Display of the Advancement
 	 * @param flags The flags which apply to this Advancement
 	 */
-	public Advancement(NameKey name, AdvancementDisplay display, AdvancementFlag... flags) {
+	public Advancement(Key name, AdvancementDisplay display, AdvancementFlag... flags) {
 		this.parent = null;
-		this.childrenTracked = true;
-		if(this.parent != null) this.parent.addChild(this);
-		this.name = name;
+        this.name = name;
 		this.display = display;
 		this.flags = Arrays.asList(flags);
+        if (display.background() == null)
+            display.background(DEF_BACK);
 	}
-	
-	/**
-	 * Constructor for Root Advancements with the option to disable children tracking
-	 * 
-	 * @param name Unique Identifier
-	 * @param display The Display of the Advancement
-	 * @param childrenTracking Whether children will be tracked. If false, direct children will not be cached resulting in methods like getRow() not containing
-	 * advancements after this one. Advancements before this one will also be missing these advancements for the respective methods. Also certain behavior like
-	 * AdvancementVisibility might not work as intended
-	 * @param flags The flags which apply to this Advancement
-	 */
-	public Advancement(NameKey name, AdvancementDisplay display, boolean childrenTracking, AdvancementFlag... flags) {
-		this.parent = null;
-		this.childrenTracked = childrenTracking;
-		if(this.parent != null) this.parent.addChild(this);
-		this.name = name;
-		this.display = display;
-		this.flags = Arrays.asList(flags);
-	}
-	
-	/**
+
+    /**
 	 * Get the Unique Identifier of this Advancement
 	 * 
 	 * @return The Unique Identifier for this Advancement
 	 */
-	public NameKey getName() {
+	public Key key() {
 		return name;
 	}
 	
@@ -128,8 +89,8 @@ public class Advancement {
 	 * @param key Key to check
 	 * @return true if {@link Advancement} name and key share the same namespace and name
 	 */
-	public boolean hasName(NameKey key) {
-		return key.getNamespace().equalsIgnoreCase(name.getNamespace()) && key.getKey().equalsIgnoreCase(name.getKey());
+	public boolean hasName(Key key) {
+		return name.equals(key);
 	}
 	
 	/**
@@ -137,7 +98,7 @@ public class Advancement {
 	 * 
 	 * @return the Display of this Advancement
 	 */
-	public AdvancementDisplay getDisplay() {
+	public AdvancementDisplay display() {
 		return display;
 	}
 	
@@ -146,7 +107,7 @@ public class Advancement {
 	 * 
 	 * @param criteria The required Criteria
 	 */
-	public void setCriteria(Criteria criteria) {
+	public void criteria(Criteria criteria) {
 		this.criteria = criteria;
 		this.progressMap.clear();
 	}
@@ -156,7 +117,7 @@ public class Advancement {
 	 * 
 	 * @return The required Criteria
 	 */
-	public Criteria getCriteria() {
+	public Criteria criteria() {
 		return criteria;
 	}
 	
@@ -165,7 +126,7 @@ public class Advancement {
 	 * 
 	 * @param reward The Reward that should be given to Players upon completing this Advancement
 	 */
-	public void setReward(AdvancementReward reward) {
+	public void reward(AdvancementReward reward) {
 		this.reward = reward;
 	}
 	
@@ -174,7 +135,7 @@ public class Advancement {
 	 * 
 	 * @return The Reward that gets awarded to Players upon completing this Advancement
 	 */
-	public AdvancementReward getReward() {
+	public AdvancementReward reward() {
 		return reward;
 	}
 	
@@ -183,7 +144,7 @@ public class Advancement {
 	 * 
 	 * @return The Parent of this Advancement
 	 */
-	public Advancement getParent() {
+	public Advancement parent() {
 		return parent;
 	}
 	
@@ -193,7 +154,7 @@ public class Advancement {
 	 * @return Whether this Advancement is a Root Advancement
 	 */
 	public boolean isRoot() {
-		return getParent() == null;
+		return parent == null;
 	}
 	
 	/**
@@ -202,7 +163,7 @@ public class Advancement {
 	 * @param adv The Child
 	 */
 	private void addChild(Advancement adv) {
-		if(adv.getParent() == this && childrenTracked) children.add(adv);
+		if(adv.parent == this) children.add(adv);
 	}
 	
 	/**
@@ -210,7 +171,7 @@ public class Advancement {
 	 * 
 	 * @return All direct Children
 	 */
-	public HashSet<Advancement> getChildren() {
+	public HashSet<Advancement> children() {
 		return new HashSet<>(children);
 	}
 	
@@ -219,21 +180,17 @@ public class Advancement {
 	 * 
 	 * @return The Root Advancement
 	 */
-	public Advancement getRootAdvancement() {
-		if(parent == null) {
-			return this;
-		} else {
-			return parent.getRootAdvancement();
-		}
+	public Advancement root() {
+        return parent == null ? this : parent.root();
 	}
 	
 	/**
 	 * Gets the Tab
 	 * 
-	 * @return NameKey of the Tabs Root Advancement
+	 * @return Key of the Tabs Root Advancement
 	 */
-	public NameKey getTab() {
-		return getRootAdvancement().getName();
+	public Key tabKey() {
+		return root().key();
 	}
 	
 	/**
@@ -241,17 +198,17 @@ public class Advancement {
 	 * 
 	 * @return All parents and children
 	 */
-	public List<Advancement> getRow() {
+	public List<Advancement> allFamily() {
 		List<Advancement> row = new ArrayList<>();
 		row.add(this);
-		if(getParent() != null) {
-			for(Advancement untilRow : getParent().getRowUntil()) {
+		if(parent != null) {
+			for(Advancement untilRow : parent.allParents()) {
 				if(!row.contains(untilRow)) row.add(untilRow);
 			}
 			Collections.reverse(row);
 		}
-		for(Advancement child : getChildren()) {
-			for(Advancement afterRow : child.getRowAfter()) {
+		for(Advancement child : children()) {
+			for(Advancement afterRow : child.allChildren()) {
 				if(!row.contains(afterRow)) row.add(afterRow);
 			}
 		}
@@ -263,15 +220,11 @@ public class Advancement {
 	 * 
 	 * @return All parents
 	 */
-	public List<Advancement> getRowUntil() {
-		List<Advancement> row = new ArrayList<>();
-		row.add(this);
-		if(getParent() != null) {
-			for(Advancement untilRow : getParent().getRowUntil()) {
-				if(!row.contains(untilRow)) row.add(untilRow);
-			}
-		}
-		return row;
+	public List<Advancement> allParents() {
+		List<Advancement> advs = new ArrayList<>();
+        for (Advancement pr = parent; pr != null; pr = pr.parent)
+            advs.add(pr);
+		return advs;
 	}
 	
 	/**
@@ -279,16 +232,129 @@ public class Advancement {
 	 * 
 	 * @return All children
 	 */
-	public List<Advancement> getRowAfter() {
-		List<Advancement> row = new ArrayList<>();
-		row.add(this);
-		for(Advancement child : getChildren()) {
-			for(Advancement afterRow : child.getRowAfter()) {
-				if(!row.contains(afterRow)) row.add(afterRow);
-			}
-		}
-		return row;
+	public List<Advancement> allChildren() {
+        final List<Advancement> advs = new LinkedList<>();
+        includeAll(advs); return advs;
 	}
+
+    private void includeAll(final List<Advancement> advs) {
+        for (Advancement ch : children) {
+            advs.add(ch); ch.includeAll(advs);
+        }
+    }
+
+    /**
+     * Gets only final children
+     *
+     * @return Final children
+     */
+    public List<Advancement> finChildren() {
+        final List<Advancement> advs = new LinkedList<>();
+        includeFin(advs); return advs;
+    }
+
+    private void includeFin(final List<Advancement> advs) {
+        if (children.isEmpty()) advs.add(this);
+        else for (Advancement ch : children)
+            ch.includeFin(advs);
+    }
+
+    /**
+     * Gets the relative X coordinate
+     *
+     * @return relative X coordinate
+     */
+    public float dX() {
+        return dX;
+    }
+
+    /**
+     * Gets the relative y coordinate
+     *
+     * @return relative y coordinate
+     */
+    public float dY() {
+        return dY;
+    }
+
+    /**
+     * Changes the relative x coordinate
+     *
+     * @param x relative x coordinate
+     */
+    public void dX(float x) {
+        this.dX = x;
+    }
+
+    /**
+     * Changes the relative y coordinate
+     *
+     * @param y relative y coordinate
+     */
+    public void dY(float y) {
+        this.dY = y;
+    }
+
+    /**
+     * Changes the relative coordinates
+     *
+     * @param dX relative dX coordinate
+     * @param dY relative dY coordinate
+     */
+    public void offset(float dX, float dY) {
+        dX(dX); dY(dY);
+    }
+
+    /**
+     * Gets the absolute x coordinate
+     *
+     * @return absolute x coordinate
+     */
+    public float absX() {
+        return parent == null ? dX : parent.absX() + dX;
+    }
+
+    /**
+     * Gets the absolute y coordinate
+     *
+     * @return absolute y coordinate
+     */
+    public float absY() {
+        return parent == null ? dY : parent.absY() + dY;
+    }
+
+    /**
+     * Positions and alligns the children of this advancement in the 2D tab.
+     * This should usually be done for the root, unless you
+     * plan to separate them to sections withing the tab
+     *
+     * @param shift whether to randomly offset final positions
+     */
+    public void arrange(final boolean shift) {
+        position(finChildren(), shift);
+    }
+
+    private static final float DEF_DX = 1.6f;
+    private static final float SHIFT = 0.25f;
+    private static final float DEF_DY = 1f;
+    private void position(final List<Advancement> fin, boolean shift) {
+        if (fin.isEmpty()) return;
+        final Advancement[] chlds = children.toArray(Advancement[]::new);
+        final int[] sizes = new int[chlds.length];
+        for (int i = 0; i != chlds.length; i++) {
+            final List<Advancement> fch = chlds[i].finChildren();
+            chlds[i].position(fch, true); sizes[i] = Math.max(1, fch.size());
+        }
+        final float start = fin.size() * 0.5f;
+        int cnt = 0;
+        for (int i = 0; i != chlds.length; i++) {
+            final float pos = start - cnt - (sizes[i] * 0.5f);
+            if (shift) chlds[i].offset(Math.max(DEF_DX - Math.abs(pos) * SHIFT, 0f)
+                + (srnd.nextFloat() - 0.5f) * SHIFT, pos * DEF_DY + (srnd.nextFloat() - 0.5f) * SHIFT);
+            else chlds[i].offset(Math.max(DEF_DX - Math.abs(pos) * SHIFT, 0f), pos * DEF_DY);
+            cnt += sizes[i];
+        }
+    }
 	
 	/**
 	 * Checks whether any parents have been granted
@@ -296,8 +362,8 @@ public class Advancement {
 	 * @param player Player to check
 	 * @return true if any parent is granted
 	 */
-	public boolean isAnythingGrantedUntil(Player player) {
-		for(Advancement until : getRowUntil()) {
+	public boolean isGrantedUntil(Player player) {
+		for(Advancement until : allParents()) {
 			if(until.isGranted(player)) return true;
 		}
 		return false;
@@ -309,8 +375,8 @@ public class Advancement {
 	 * @param player Player to check
 	 * @return true if any child is granted
 	 */
-	public boolean isAnythingGrantedAfter(Player player) {
-		for(Advancement after : getRowAfter()) {
+	public boolean isGrantedAfter(Player player) {
+		for(Advancement after : allChildren()) {
 			if(after.isGranted(player)) return true;
 		}
 		return false;
@@ -334,7 +400,7 @@ public class Advancement {
 	 */
 	public AdvancementProgress getProgress(UUID uuid) {
 		if(!progressMap.containsKey(uuid.toString())) {
-			progressMap.put(uuid.toString(), new AdvancementProgress(getCriteria().getRequirements()));
+			progressMap.put(uuid.toString(), new AdvancementProgress(criteria().getRequirements()));
 		}
 		return progressMap.get(uuid.toString());
 	}
@@ -406,7 +472,7 @@ public class Advancement {
 	 */
 	public void saveVisibilityStatus(Player player, boolean visible) {
 		if(savedVisibilityStatus == null) savedVisibilityStatus = new HashMap<>();
-		savedVisibilityStatus.put(player.getUniqueId().toString(), visible);
+		savedVisibilityStatus.put(player.getUniqueId(), visible);
 	}
 	
 	/**
@@ -417,8 +483,8 @@ public class Advancement {
 	 */
 	public boolean getVisibilityStatus(Player player) {
 		if(savedVisibilityStatus == null) savedVisibilityStatus = new HashMap<>();
-		if(!savedVisibilityStatus.containsKey(player.getUniqueId().toString())) savedVisibilityStatus.put(player.getUniqueId().toString(), getDisplay().isVisible(player, this));
-		return savedVisibilityStatus.get(player.getUniqueId().toString());
+		if(!savedVisibilityStatus.containsKey(player.getUniqueId())) savedVisibilityStatus.put(player.getUniqueId(), display().isVisible(player, this));
+		return savedVisibilityStatus.get(player.getUniqueId());
 	}
 	
 	/**
@@ -429,7 +495,7 @@ public class Advancement {
 	 */
 	public void unloadVisibilityStatus(Player player) {
 		if(savedVisibilityStatus == null) return;
-		savedVisibilityStatus.remove(player.getUniqueId().toString());
+		savedVisibilityStatus.remove(player.getUniqueId());
 	}
 	
 	/**
@@ -439,7 +505,7 @@ public class Advancement {
 	 * @param uuid The UUID of Player to Unload Visibility
 	 */
 	public void unloadVisibilityStatus(UUID uuid) {
-		savedVisibilityStatus.remove(uuid.toString());
+		savedVisibilityStatus.remove(uuid);
 	}
 	
 	/**
@@ -448,7 +514,7 @@ public class Advancement {
 	 * @return The Toast Notification
 	 */
 	public ToastNotification getToastNotification() {
-        return new ToastNotification(getDisplay().getIcon(), getDisplay().title(), getDisplay().getFrame());
+        return new ToastNotification(display().icon(), display().title(), display().frame());
 	}
 	
 	/**
@@ -468,47 +534,13 @@ public class Advancement {
 	 * @return The Advancement Message as a Base Component
 	 */
 	public Component message(Player player) {
-        final TranslatableComponent message = Component.translatable("chat.type.advancement." + display.getFrame().name().toLowerCase());
-		final Component title = Component.text("[").append(display.title()).append(Component.text("]"))
-			.color(getDisplay().getFrame() == AdvancementFrame.CHALLENGE ? NamedTextColor.DARK_PURPLE : NamedTextColor.GREEN)
+        final TranslatableComponent message = Component
+            .translatable("chat.type.advancement." + display.frame().name().toLowerCase());
+		final Component title = Component.text("[").append(display.title())
+            .append(Component.text("] {")).append(display.description()).append(Component.text("}"))
+			.color(display().frame() == AdvancementFrame.CHALLENGE ? NamedTextColor.DARK_PURPLE : NamedTextColor.GREEN)
 			.hoverEvent(HoverEvent.showText(display.title().appendNewline().append(display.description())));
 		return player.displayName().append(message).append(title);
-	}
-
-	/**
-	 * Gets an Advancement Message
-	 * 
-	 * @param player Player who has recieved the advancement
-	 * @return The Advancement Message as a Base Component
-	 */
-	@Deprecated
-	public BaseComponent getMessage(Player player) {
-		String translation = "chat.type.advancement." + display.getFrame().name().toLowerCase();
-		boolean challenge = getDisplay().getFrame() == AdvancementFrame.CHALLENGE;
-		
-		net.md_5.bungee.api.chat.TranslatableComponent message = new net.md_5.bungee.api.chat.TranslatableComponent();
-		message.setTranslate(translation);
-		
-		TextComponent playerNameText = new TextComponent();
-		BaseComponent[] playerNameComponents = TextComponent.fromLegacyText(player.getDisplayName());
-		playerNameText.setExtra(Arrays.asList(playerNameComponents));
-		
-		TextComponent title = new TextComponent("[");
-		title.addExtra(display.getTitle().json());
-		title.addExtra("]");
-		title.setColor(challenge ? ChatColor.DARK_PURPLE : ChatColor.GREEN);
-		
-		TextComponent titleTextComponent = new TextComponent(display.getTitle().json());
-		titleTextComponent.setColor(title.getColor());
-		
-		Text titleText = new Text(new BaseComponent[] {titleTextComponent});
-		Text descriptionText = new Text(new BaseComponent[] {display.getDescription().json()});
-		title.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action
-			.SHOW_TEXT, titleText, new Text("\n"), descriptionText));
-		
-		message.setWith(Arrays.asList(playerNameText, title));
-		
-		return message;
 	}
 	
 	/**
@@ -526,42 +558,11 @@ public class Advancement {
 	
 	@Override
 	public boolean equals(Object obj) {
-		return obj instanceof final Advancement adv && getName().equals(adv.getName());
+		return obj instanceof final Advancement adv && key().equals(adv.key());
 	}
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
+
+    @Override
+    public int hashCode() {
+        return name.hashCode();
+    }
 }

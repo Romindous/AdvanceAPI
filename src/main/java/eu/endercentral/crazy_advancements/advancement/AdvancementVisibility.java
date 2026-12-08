@@ -31,7 +31,7 @@ public abstract class AdvancementVisibility {
 		@Override
 		public boolean isVisible(Player player, Advancement advancement) {
 			if(advancement.isGranted(player)) return true;
-			Advancement parent = advancement.getParent();
+			Advancement parent = advancement.parent();
 			
 			return parent == null || parent.isGranted(player);
 		}
@@ -43,19 +43,10 @@ public abstract class AdvancementVisibility {
 	public static final AdvancementVisibility VANILLA = new AdvancementVisibility("VANILLA") {
 		
 		@Override
-		public boolean isVisible(Player player, Advancement advancement) {
-			if(advancement.isGranted(player)) return true;
-			
-			Advancement parent = advancement.getParent();
-			
-			if(parent != null && !parent.isGranted(player)) {
-				Advancement grandParent = parent.getParent();
-				
-				return grandParent == null || grandParent.getParent() == null || grandParent.isGranted(player);
-			}
-			
-			return true;
-		}
+		public boolean isVisible(Player player, Advancement adv) {
+            return adv.isRoot() || adv.isGranted(player) || adv.root().isGranted(player);
+
+        }
 	};
 	
 	/**

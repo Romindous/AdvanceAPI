@@ -1,14 +1,15 @@
 package eu.endercentral.crazy_advancements.save;
 
-import eu.endercentral.crazy_advancements.NameKey;
+
 import eu.endercentral.crazy_advancements.advancement.criteria.CriteriaType;
+import net.kyori.adventure.key.Key;
 
 /**
  * Represents the Save Data for an Advancement saved by {@link CriteriaType} NUMBER
  *
  * @author Axel
  */
-public record ProgressData(NameKey name, int progress) {
+public record ProgressData(Key name, int progress) {
 
 	/**
 	 * Constructor for creating ProgressData
@@ -24,7 +25,7 @@ public record ProgressData(NameKey name, int progress) {
 	 * @return The Unique Name
 	 */
 	@Override
-	public NameKey name() {
+	public Key name() {
 		return name;
 	}
 

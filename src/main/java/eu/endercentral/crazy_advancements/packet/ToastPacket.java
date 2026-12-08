@@ -1,20 +1,13 @@
 package eu.endercentral.crazy_advancements.packet;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
-import org.bukkit.craftbukkit.entity.CraftPlayer;
-import org.bukkit.entity.Player;
-
+import java.util.*;
 import eu.endercentral.crazy_advancements.advancement.ToastNotification;
-import net.minecraft.advancements.AdvancementHolder;
+import io.papermc.paper.adventure.PaperAdventure;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket;
 import net.minecraft.resources.Identifier;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.entity.Player;
 
 /**
  * Represents an Advancements Packet for Toast Notifications
@@ -23,7 +16,9 @@ import net.minecraft.resources.Identifier;
  */
 public record ToastPacket(Player player, boolean add, ToastNotification notification) {
 
-	/**
+    public static final Identifier NOTE_KEY = PaperAdventure.asVanilla(ToastNotification.NOTIFICATION_NAME);
+
+    /**
 	 * Constructor for creating Toast Packets
 	 *
 	 * @param player       The target Player
@@ -70,16 +65,16 @@ public record ToastPacket(Player player, boolean add, ToastNotification notifica
 	 */
 	public ClientboundUpdateAdvancementsPacket build() {
 		//Create Lists
-		List<AdvancementHolder> advancements = new ArrayList<>();
+		List<ClientboundUpdateAdvancementsPacket.PositionedAdvancement> advancements = new ArrayList<>();
 		Set<Identifier> removedAdvancements = new HashSet<>();
 		Map<Identifier, AdvancementProgress> progress = new HashMap<>();
 
 		//Populate Lists
 		if (add) {
-			advancements.add(new AdvancementHolder(ToastNotification.NOTIFICATION_NAME.getMinecraftKey(), PacketConverter.toNmsToastAdvancement(notification())));
-			progress.put(ToastNotification.NOTIFICATION_NAME.getMinecraftKey(), ToastNotification.NOTIFICATION_PROGRESS.getNmsProgress());
+			advancements.add(PacketConverter.toNmsToastAdvancement(notification()));
+			progress.put(NOTE_KEY, ToastNotification.NOTIFICATION_PROGRESS.getNmsProgress());
 		} else {
-			removedAdvancements.add(ToastNotification.NOTIFICATION_NAME.getMinecraftKey());
+			removedAdvancements.add(NOTE_KEY);
 		}
 
         return new ClientboundUpdateAdvancementsPacket(false, advancements, removedAdvancements, progress, true);

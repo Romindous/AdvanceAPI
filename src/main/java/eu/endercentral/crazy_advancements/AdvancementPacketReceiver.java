@@ -4,6 +4,8 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 
+import io.papermc.paper.adventure.PaperAdventure;
+import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.entity.Player;
@@ -113,7 +115,7 @@ public class AdvancementPacketReceiver {
 		handlers.put(p.getName(), listen(p, (p1, packet) -> {
 
             if(packet.getAction() == ServerboundSeenAdvancementsPacket.Action.OPENED_TAB) {
-                NameKey name = new NameKey(packet.getTab());
+                Key name = PaperAdventure.asAdventure(packet.getTab());
                 AdvancementTabChangeEvent event = new AdvancementTabChangeEvent(p1, name);
                 Bukkit.getPluginManager().callEvent(event);
 
@@ -131,7 +133,6 @@ public class AdvancementPacketReceiver {
                 AdvancementScreenCloseEvent event = new AdvancementScreenCloseEvent(p1);
                 Bukkit.getPluginManager().callEvent(event);
             }
-
 
             return true;
         }));

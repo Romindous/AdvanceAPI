@@ -1,7 +1,8 @@
 package eu.endercentral.crazy_advancements.save;
 
-import eu.endercentral.crazy_advancements.NameKey;
+
 import eu.endercentral.crazy_advancements.advancement.criteria.CriteriaType;
+import net.kyori.adventure.key.Key;
 
 import java.util.List;
 
@@ -10,7 +11,7 @@ import java.util.List;
  *
  * @author Axel
  */
-public record CriteriaData(NameKey name, List<String> criteria) {
+public record CriteriaData(Key name, List<String> criteria) {
 
 	/**
 	 * Constructor for creating CriteriaData
@@ -26,7 +27,7 @@ public record CriteriaData(NameKey name, List<String> criteria) {
 	 * @return The Unique Name
 	 */
 	@Override
-	public NameKey name() {
+	public Key name() {
 		return name;
 	}
 

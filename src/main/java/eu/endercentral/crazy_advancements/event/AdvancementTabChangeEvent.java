@@ -1,6 +1,7 @@
 package eu.endercentral.crazy_advancements.event;
 
-import eu.endercentral.crazy_advancements.NameKey;
+
+import net.kyori.adventure.key.Key;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
@@ -37,7 +38,7 @@ public class AdvancementTabChangeEvent extends Event implements Cancellable {
 	
 	
 	private final Player player;
-	private NameKey tabAdvancement;
+	private Key tabAdvancement;
 	private boolean cancelled;
 	
 	/**
@@ -46,7 +47,7 @@ public class AdvancementTabChangeEvent extends Event implements Cancellable {
 	 * @param player The Player
 	 * @param tabAdvancement The selected Tab
 	 */
-	public AdvancementTabChangeEvent(Player player, NameKey tabAdvancement) {
+	public AdvancementTabChangeEvent(Player player, Key tabAdvancement) {
 		super(true);
 		this.player = player;
 		this.tabAdvancement = tabAdvancement;
@@ -66,7 +67,7 @@ public class AdvancementTabChangeEvent extends Event implements Cancellable {
 	 * 
 	 * @return The selected Tab
 	 */
-	public NameKey getTabAdvancement() {
+	public Key getTabAdvancement() {
 		return tabAdvancement;
 	}
 	
@@ -75,7 +76,7 @@ public class AdvancementTabChangeEvent extends Event implements Cancellable {
 	 * 
 	 * @param tabAdvancement The new tab the player will change to
 	 */
-	public void setTabAdvancement(NameKey tabAdvancement) {
+	public void setTabAdvancement(Key tabAdvancement) {
 		this.tabAdvancement = tabAdvancement;
 	}
 	

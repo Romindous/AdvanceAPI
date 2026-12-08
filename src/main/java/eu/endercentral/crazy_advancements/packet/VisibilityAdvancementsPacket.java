@@ -1,8 +1,9 @@
 package eu.endercentral.crazy_advancements.packet;
 
-import eu.endercentral.crazy_advancements.NameKey;
+
 import eu.endercentral.crazy_advancements.advancement.Advancement;
 import eu.endercentral.crazy_advancements.advancement.AdvancementDisplay;
+import net.kyori.adventure.key.Key;
 import org.bukkit.entity.Player;
 
 import java.util.Iterator;
@@ -21,7 +22,7 @@ public class VisibilityAdvancementsPacket extends AdvancementsPacket {
 		
 		while(advancementsIterator.hasNext()) {
 			Advancement advancement = advancementsIterator.next();
-			AdvancementDisplay display = advancement.getDisplay();
+			AdvancementDisplay display = advancement.display();
 			
 			boolean visible = display.isVisible(player, advancement);
 			advancement.saveVisibilityStatus(player, visible);
@@ -39,9 +40,9 @@ public class VisibilityAdvancementsPacket extends AdvancementsPacket {
 	 * @param player The target Player
 	 * @param reset Whether the Client will clear the Advancement Screen before adding the Advancements
 	 * @param advancements A list of advancements that should be added to the Advancement Screen
-	 * @param removedAdvancements A list of NameKeys which should be removed from the Advancement Screen
+	 * @param removedAdvancements A list of Keys which should be removed from the Advancement Screen
 	 */
-	public VisibilityAdvancementsPacket(Player player, boolean reset, List<Advancement> advancements, List<NameKey> removedAdvancements) {
+	public VisibilityAdvancementsPacket(Player player, boolean reset, List<Advancement> advancements, List<Key> removedAdvancements) {
 		super(player, reset, stripInvisibleAdvancements(player, advancements), removedAdvancements);
 	}
 	

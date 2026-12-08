@@ -10,7 +10,6 @@ import com.google.common.collect.Lists;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import eu.endercentral.crazy_advancements.CrazyAdvancementsAPI;
-import eu.endercentral.crazy_advancements.NameKey;
 import eu.endercentral.crazy_advancements.advancement.Advancement;
 import eu.endercentral.crazy_advancements.advancement.AdvancementDisplay;
 import eu.endercentral.crazy_advancements.advancement.AdvancementReward;
@@ -26,6 +25,7 @@ import eu.endercentral.crazy_advancements.packet.PacketConverter;
 import eu.endercentral.crazy_advancements.save.CriteriaData;
 import eu.endercentral.crazy_advancements.save.ProgressData;
 import eu.endercentral.crazy_advancements.save.SaveFile;
+import net.kyori.adventure.key.Key;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -45,7 +45,7 @@ public final class AdvancementManager {
 	 * @param name The Name of the Manager
 	 * @return the Manager or null if no matching Manager is found
 	 */
-	public static AdvancementManager getAccessibleManager(NameKey name) {
+	public static AdvancementManager getAccessibleManager(Key name) {
 		return accessibleManagers.getOrDefault(name.toString(), null);
 	}
 	
@@ -58,7 +58,7 @@ public final class AdvancementManager {
 		return accessibleManagers.values();
 	}
 	
-	private final NameKey name;
+	private final Key name;
 	private final ArrayList<Player> players;
 	private final ArrayList<Advancement> advancements = new ArrayList<>();
 	
@@ -68,7 +68,7 @@ public final class AdvancementManager {
 	 * @param name The Name of the Manager
 	 * @param players All players that should be in the new manager from the start, can be changed at any time
 	 */
-	public AdvancementManager(NameKey name, Player... players) {
+	public AdvancementManager(Key name, Player... players) {
 		this.name = name;
 		this.players = new ArrayList<>();
 		for(Player player : players) {
@@ -81,7 +81,7 @@ public final class AdvancementManager {
 	 * 
 	 * @return The Name
 	 */
-	public NameKey getName() {
+	public Key getName() {
 		return name;
 	}
 	
@@ -98,21 +98,20 @@ public final class AdvancementManager {
 			players.add(player);
 		}
 		
-		List<Advancement> advancements = new ArrayList<>();
+		List<Advancement> advs = new ArrayList<>();
 		
-		for(Advancement advancement : getAdvancements()) {
-			AdvancementDisplay display = advancement.getDisplay();
+		for(Advancement adv : getAdvancements()) {
+			AdvancementDisplay display = adv.display();
 			
-			boolean visible = display.isVisible(player, advancement);
-			advancement.saveVisibilityStatus(player, visible);
-			
-			if(visible) {
-				advancements.add(advancement);
-			}
+			boolean visible = display.isVisible(player, adv);
+			adv.saveVisibilityStatus(player, visible);
+
+            player.sendMessage("adv " + adv.key().asMinimalString() + " " + visible);
+			if (visible) advs.add(adv);
 		}
-		
-		AdvancementsPacket packet = new AdvancementsPacket(player, false, advancements, null);
-		packet.send();
+
+        player.sendMessage("hi1 " + advs.size());
+        new AdvancementsPacket(player, false, advs, null).send();
 	}
 	
 	/**
@@ -123,10 +122,10 @@ public final class AdvancementManager {
 	public void removePlayer(Player player) {
 		players.remove(player);
 		
-		List<NameKey> removedAdvancements = new ArrayList<>();
+		List<Key> removedAdvancements = new ArrayList<>();
 		
 		for(Advancement advancement : getAdvancements()) {
-			removedAdvancements.add(advancement.getName());
+			removedAdvancements.add(advancement.key());
 		}
 		
 		AdvancementsPacket packet = new AdvancementsPacket(player, false, null, removedAdvancements);
@@ -148,8 +147,8 @@ public final class AdvancementManager {
 	 * 
 	 * @param addedAdvancements An array of all advancements that should be added
 	 */
-	public void addAdvancement(Advancement... addedAdvancements) {
-		List<Advancement> nonDuplicates = new ArrayList<>();
+	public void add(Advancement... addedAdvancements) {
+		Set<Advancement> nonDuplicates = new HashSet<>();
 		for(Advancement advancement : addedAdvancements) {
 			if(!advancements.contains(advancement)) {
 				advancements.add(advancement);
@@ -157,27 +156,27 @@ public final class AdvancementManager {
 			}
 		}
 		
-		HashSet<NameKey> updatedTabs = new HashSet<>();
+		final HashSet<Key> updatedTabs = new HashSet<>();
 		
 		for(Advancement adv : nonDuplicates) {
-			float smallestX = PacketConverter.getSmallestX(adv.getTab());
-			float x = adv.getDisplay().generateX();
+			float smallestX = PacketConverter.getSmallestX(adv.tabKey());
+			float x = adv.absX();
 			if(x < smallestX) {
 				smallestX = x;
-				updatedTabs.add(adv.getTab());
-				PacketConverter.setSmallestX(adv.getTab(), smallestX);
+				updatedTabs.add(adv.tabKey());
+				PacketConverter.setSmallestX(adv.tabKey(), smallestX);
 			}
 			
-			float smallestY = PacketConverter.getSmallestY(adv.getTab());
-			float y = adv.getDisplay().generateY();
+			float smallestY = PacketConverter.getSmallestY(adv.tabKey());
+			float y = adv.absY();
 			if(y < smallestY) {
 				smallestY = y;
-				updatedTabs.add(adv.getTab());
-				PacketConverter.setSmallestY(adv.getTab(), smallestY);
+				updatedTabs.add(adv.tabKey());
+				PacketConverter.setSmallestY(adv.tabKey(), smallestY);
 			}
 		}
 		
-		for(NameKey tab : updatedTabs) {
+		for(Key tab : updatedTabs) {
 			for(Player player : getPlayers()) {
 				updateTab(player, tab);
 			}
@@ -187,7 +186,7 @@ public final class AdvancementManager {
 			List<Advancement> advancements = new ArrayList<>();
 			
 			for(Advancement advancement : nonDuplicates) {
-				AdvancementDisplay display = advancement.getDisplay();
+				AdvancementDisplay display = advancement.display();
 				
 				boolean visible = display.isVisible(player, advancement);
 				advancement.saveVisibilityStatus(player, visible);
@@ -205,32 +204,32 @@ public final class AdvancementManager {
 	/**
 	 * Updates advancements in this manager
 	 * 
-	 * @param updatedAdvancements The advancements that should be updated
+	 * @param advs The advancements that should be updated
 	 */
-	public void updateAdvancement(Advancement... updatedAdvancements) {
-		Set<NameKey> updatedTabs = new HashSet<>();
+	public void update(Advancement... advs) {
+		Set<Key> updatedTabs = new HashSet<>();
 		List<Advancement> remainingAdvancements = new ArrayList<>();
-		List<NameKey> remainingNames = new ArrayList<>();
+		List<Key> remainingNames = new ArrayList<>();
 		
-		for(Advancement advancement : updatedAdvancements) {
+		for(Advancement advancement : advs) {
 			boolean updated = false;
 			
-			float smallestX = PacketConverter.getSmallestX(advancement.getTab());
-			float x = advancement.getDisplay().generateX();
+			float smallestX = PacketConverter.getSmallestX(advancement.tabKey());
+			float x = advancement.absX();
 			if(x < smallestX) {
 				updated = true;
 				smallestX = x;
-				updatedTabs.add(advancement.getTab());
-				PacketConverter.setSmallestX(advancement.getTab(), smallestX);
+				updatedTabs.add(advancement.tabKey());
+				PacketConverter.setSmallestX(advancement.tabKey(), smallestX);
 			}
 			
-			float smallestY = PacketConverter.getSmallestY(advancement.getTab());
-			float y = advancement.getDisplay().generateY();
+			float smallestY = PacketConverter.getSmallestY(advancement.tabKey());
+			float y = advancement.absY();
 			if(y < smallestY) {
 				updated = true;
 				smallestY = y;
-				updatedTabs.add(advancement.getTab());
-				PacketConverter.setSmallestY(advancement.getTab(), smallestY);
+				updatedTabs.add(advancement.tabKey());
+				PacketConverter.setSmallestY(advancement.tabKey(), smallestY);
 			}
 			
 			if(!updated) {
@@ -238,7 +237,7 @@ public final class AdvancementManager {
 			}
 		}
 		
-		for(NameKey tab : updatedTabs) {
+		for(Key tab : updatedTabs) {
 			for(Player player : getPlayers()) {
 				updateTab(player, tab);
 			}
@@ -247,7 +246,7 @@ public final class AdvancementManager {
 		//Update Remaining Advancements (that do not need their whole tab updated)
 		if(remainingAdvancements.size() > 0) {
 			for(Player player : getPlayers()) {
-				NameKey activeTab = CrazyAdvancementsAPI.getActiveTab(player);
+				Key activeTab = CrazyAdvancementsAPI.getActiveTab(player);
 				CrazyAdvancementsAPI.clearActiveTab(player);
 				
 				AdvancementsPacket packet = new AdvancementsPacket(player, false, remainingAdvancements, remainingNames);
@@ -261,14 +260,14 @@ public final class AdvancementManager {
 	/**
 	 * Removes an advancement from the Manager
 	 * 
-	 * @param removedAdvancements An array of advancements that should be removed
+	 * @param advs An array of advancements that should be removed
 	 */
-	public void removeAdvancement(Advancement... removedAdvancements) {
-		List<NameKey> nonDuplicates = new ArrayList<>();
-		for(Advancement advancement : removedAdvancements) {
+	public void remove(Advancement... advs) {
+		List<Key> nonDuplicates = new ArrayList<>();
+		for(Advancement advancement : advs) {
 			if(advancements.contains(advancement)) {
 				advancements.remove(advancement);
-				nonDuplicates.add(advancement.getName());
+				nonDuplicates.add(advancement.key());
 			}
 		}
 		
@@ -295,7 +294,7 @@ public final class AdvancementManager {
 	 */
 	public ArrayList<Advancement> getAdvancements(String namespace) {
 		ArrayList<Advancement> advs = getAdvancements();
-        advs.removeIf(adv -> !adv.getName().getNamespace().equalsIgnoreCase(namespace));
+        advs.removeIf(adv -> !adv.key().namespace().equalsIgnoreCase(namespace));
 		return advs;
 	}
 	
@@ -305,7 +304,7 @@ public final class AdvancementManager {
 	 * @param name Name to check
 	 * @return An advancement matching the given name or null if it doesn't exist in the AdvancementManager
 	 */
-	public Advancement getAdvancement(NameKey name) {
+	public Advancement getAdvancement(Key name) {
 		for(Advancement advancement : advancements) {
 			if(advancement.hasName(name)) {
 				return advancement;
@@ -350,20 +349,19 @@ public final class AdvancementManager {
 	 * @param player The target Player
 	 * @param tab The tab to update
 	 */
-	public void updateTab(Player player, NameKey tab) {
+	public void updateTab(Player player, Key tab) {
 		List<Advancement> advancements = new ArrayList<>();
-		List<NameKey> names = new ArrayList<>();
+		List<Key> names = new ArrayList<>();
 		for(Advancement advancement : getAdvancements()) {
-			if(advancement.getTab().isSimilar(tab) && advancement.getDisplay().isVisible(player, advancement)) {
+			if(advancement.tabKey().equals(tab) && advancement.display().isVisible(player, advancement)) {
 				advancements.add(advancement);
-				names.add(advancement.getName());
+				names.add(advancement.key());
 			}
 		}
-		NameKey activeTab = CrazyAdvancementsAPI.getActiveTab(player);
+		Key activeTab = CrazyAdvancementsAPI.getActiveTab(player);
 		CrazyAdvancementsAPI.clearActiveTab(player);
-		
-		AdvancementsPacket packet = new AdvancementsPacket(player, false, advancements, names);
-		packet.send();
+
+        new AdvancementsPacket(player, false, advancements, names).send();
 		
 		CrazyAdvancementsAPI.setActiveTab(player, activeTab);
 	}
@@ -377,7 +375,7 @@ public final class AdvancementManager {
 	public void updateProgress(Player player, Advancement... advancements) {
 		List<Advancement> advancementsList = new ArrayList<>();
 		for(Advancement advancement : advancements) {
-			boolean visible = advancement.getDisplay().isVisible(player, advancement);
+			boolean visible = advancement.display().isVisible(player, advancement);
 			advancement.saveVisibilityStatus(player, visible);
 			
 			if(visible) {
@@ -395,12 +393,12 @@ public final class AdvancementManager {
 	 */
 	public void updateVisibility(Player player) {
 		for (Advancement advancement : getAdvancements()) {
-            boolean visible = advancement.getDisplay().isVisible(player, advancement);
+            boolean visible = advancement.display().isVisible(player, advancement);
             if (advancement.getVisibilityStatus(player) == visible) continue;
             advancement.saveVisibilityStatus(player, visible);
 
             (visible ? new AdvancementsPacket(player, false, Arrays.asList(advancement), null)
-                : new AdvancementsPacket(player, false, null, Arrays.asList(advancement.getName()))).send();
+                : new AdvancementsPacket(player, false, null, Arrays.asList(advancement.key()))).send();
         }
 	}
 	
@@ -414,25 +412,24 @@ public final class AdvancementManager {
 	public GenericResult grantAdvancement(Player player, Advancement advancement) {
 		AdvancementProgress progress = advancement.getProgress(player);
 		GenericResult result = progress.grant();
-		
-		if(result == GenericResult.CHANGED) {
-			AdvancementGrantEvent event = new AdvancementGrantEvent(this, advancement, player);
-			Bukkit.getPluginManager().callEvent(event);
-			
-			if(event.isShowToast()) {
-				advancement.displayToast(player);
-			}
-			if(event.isDisplayMessage()) {
-				advancement.displayMessageToEverybody(player);
-			}
-			AdvancementReward reward = advancement.getReward();
-			if(reward != null) {
-				reward.onGrant(player);
-			}
-			updateVisibility(player);
-			updateProgress(player, advancement);
-		}
-		return result;
+
+        if (result != GenericResult.CHANGED) return result;
+        AdvancementGrantEvent event = new AdvancementGrantEvent(this, advancement, player);
+        Bukkit.getPluginManager().callEvent(event);
+
+        if(event.isShowToast()) {
+            advancement.displayToast(player);
+        }
+        if(event.isDisplayMessage()) {
+            advancement.displayMessageToEverybody(player);
+        }
+        AdvancementReward reward = advancement.reward();
+        if(reward != null) {
+            reward.onGrant(player);
+        }
+        updateVisibility(player);
+        updateProgress(player, advancement);
+        return result;
 	}
 	
 	/**
@@ -511,7 +508,7 @@ public final class AdvancementManager {
 			if(event.isDisplayMessage()) {
 				advancement.displayMessageToEverybody(player);
 			}
-			AdvancementReward reward = advancement.getReward();
+			AdvancementReward reward = advancement.reward();
 			if(reward != null) {
 				reward.onGrant(player);
 			}
@@ -591,7 +588,7 @@ public final class AdvancementManager {
 	 * @return The Result of this operation
 	 */
 	public SetCriteriaResult setCriteriaProgress(Player player, Advancement advancement, int criteriaProgress) {
-		if(advancement.getCriteria().getType() == CriteriaType.NUMBER) {
+		if(advancement.criteria().getType() == CriteriaType.NUMBER) {
 			AdvancementProgress progress = advancement.getProgress(player);
 			boolean doneBefore = progress.isDone();
 			SetCriteriaResult result = progress.setCriteriaProgress(criteriaProgress);
@@ -607,7 +604,7 @@ public final class AdvancementManager {
 				if(event.isDisplayMessage()) {
 					advancement.displayMessageToEverybody(player);
 				}
-				AdvancementReward reward = advancement.getReward();
+				AdvancementReward reward = advancement.reward();
 				if(reward != null) {
 					reward.onGrant(player);
 				}
@@ -640,7 +637,7 @@ public final class AdvancementManager {
 		if(isOnline(uuid)) {
 			return setCriteriaProgress(Bukkit.getPlayer(uuid), advancement, criteriaProgress);
 		} else {
-			if(advancement.getCriteria().getType() == CriteriaType.NUMBER) {
+			if(advancement.criteria().getType() == CriteriaType.NUMBER) {
 				AdvancementProgress progress = advancement.getProgress(uuid);
 
                 return progress.setCriteriaProgress(criteriaProgress);
@@ -672,7 +669,7 @@ public final class AdvancementManager {
 	}
 	
 	private String getSavePath(UUID uuid) {
-		return CrazyAdvancementsAPI.getInstance().getDataFolder().getAbsolutePath() + File.separator + "saved_data" + File.separator + name.getNamespace() + File.separator + name.getKey() + File.separator + uuid + ".json";
+		return CrazyAdvancementsAPI.getInstance().getDataFolder().getAbsolutePath() + File.separator + "saved_data" + File.separator + name.namespace() + File.separator + name.value() + File.separator + uuid + ".json";
 	}
 	
 	private File getSaveFile(UUID uuid) {
@@ -706,12 +703,12 @@ public final class AdvancementManager {
 		List<CriteriaData> criteriaData = new ArrayList<>();
 		
 		for(Advancement advancement : advancementsList) {
-			switch(advancement.getCriteria().getType()) {
+			switch(advancement.criteria().getType()) {
 			case NUMBER:
-				progressData.add(new ProgressData(advancement.getName(), getCriteriaProgress(uuid, advancement)));
+				progressData.add(new ProgressData(advancement.key(), getCriteriaProgress(uuid, advancement)));
 				break;
 			case LIST:
-				criteriaData.add(new CriteriaData(advancement.getName(), Lists.newArrayList(advancement.getProgress(uuid).getAwardedCriteria())));
+				criteriaData.add(new CriteriaData(advancement.key(), Lists.newArrayList(advancement.getProgress(uuid).getAwardedCriteria())));
 				break;
 			}
 		}
@@ -807,11 +804,11 @@ public final class AdvancementManager {
 		List<Advancement> advancementsList = advancements.length == 0 ? getAdvancements() : Arrays.asList(advancements);
 		
 		for(ProgressData progressData : saveFile.getProgressData()) {
-			NameKey name = progressData.name();
+			Key name = progressData.name();
 			int progress = progressData.progress();
 			
 			for(Advancement advancement: advancementsList) {
-				if(advancement.getCriteria().getType() == CriteriaType.NUMBER && advancement.hasName(name)) {
+				if(advancement.criteria().getType() == CriteriaType.NUMBER && advancement.hasName(name)) {
 					advancement.getProgress(uuid).setCriteriaProgress(progress);
 					break;
 				}
@@ -819,11 +816,11 @@ public final class AdvancementManager {
 		}
 		
 		for(CriteriaData progressData : saveFile.getCriteriaData()) {
-			NameKey name = progressData.name();
+			Key name = progressData.name();
 			Iterable<String> criteria = progressData.criteria();
 			
 			for(Advancement advancement: advancementsList) {
-				if(advancement.getCriteria().getType() == CriteriaType.LIST && advancement.hasName(name)) {
+				if(advancement.criteria().getType() == CriteriaType.LIST && advancement.hasName(name)) {
 					advancement.getProgress(uuid).grantCriteria(Iterables.toArray(criteria, String.class));
 					break;
 				}

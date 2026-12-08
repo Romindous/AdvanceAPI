@@ -2,7 +2,7 @@ package eu.endercentral.crazy_advancements.advancement.criteria;
 
 import eu.endercentral.crazy_advancements.CrazyAdvancementsAPI;
 import net.minecraft.advancements.AdvancementRequirements;
-import net.minecraft.advancements.Criterion;
+import net.minecraft.advancements.triggers.Criterion;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -45,7 +45,7 @@ public class Criteria {
 		for(String name : criteria.keySet()) {
 			fixedRequirements.add(new String[] {name});
 		}
-		this.requirements = Arrays.stream(fixedRequirements.toArray()).toArray(String[][]::new);
+		this.requirements = fixedRequirements.toArray(String[][]::new);
 	}
 	
 	/**
