@@ -48,7 +48,7 @@ Replace VERSION with the Version you want, for example for v2.1.21, you would us
 ```xml
 <dependency>
     ...
-    <version>v3.26.4</version>
+    <version>v2.26.40</version>
 </dependency>
 ```
 
@@ -77,7 +77,7 @@ dependencies {
 And replace VERSION with the Version you want, for exmaple for v2.1.21, you would use:
 ```kts
 dependencies {
-    compileOnly("..:v3.26.4")
+    compileOnly("..:v2.26.40")
 }
 ```
 
