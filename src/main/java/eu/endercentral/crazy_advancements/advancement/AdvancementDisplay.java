@@ -48,13 +48,13 @@ public class AdvancementDisplay {
 
         public Builder(final ItemType icon) {
             this(new AdvancementDisplay());
-            title(" ").describe(" ").frame(AdvancementFrame.TASK)
+            title("").describe("").frame(AdvancementFrame.TASK)
                 .icon(icon).visible(AdvancementVisibility.VANILLA);
         }
 
         public Builder(final ItemStack icon) {
             this(new AdvancementDisplay());
-            title(" ").describe(" ").frame(AdvancementFrame.TASK)
+            title("").describe("").frame(AdvancementFrame.TASK)
                 .icon(icon).visible(AdvancementVisibility.VANILLA);
         }
 
@@ -91,8 +91,7 @@ public class AdvancementDisplay {
         }
 
         public Builder back(final BlockType back) {
-            build.background(Key.key(back.key().namespace(),
-                "block/" + back.key().value())); return this;
+            build.background(back); return this;
         }
 
         public Builder visible(final AdvancementVisibility vis) {
@@ -192,14 +191,24 @@ public class AdvancementDisplay {
 		return back;
 	}
 
-	/**
-	 * Sets the back texture
-	 *
-	 * @param back Background Texture path
-	 */
-	public void background(@Nullable Key back) {
-		this.back = back;
-	}
+    /**
+     * Sets the back texture
+     *
+     * @param back Background Texture path
+     */
+    public void background(@Nullable Key back) {
+        this.back = back;
+    }
+
+    /**
+     * Sets the back texture
+     *
+     * @param back Background Texture Type
+     */
+    public void background(BlockType back) {
+        this.back = Key.key(back.key().namespace(),
+            "block/" + back.key().value());
+    }
 	
 	/**
 	 * 

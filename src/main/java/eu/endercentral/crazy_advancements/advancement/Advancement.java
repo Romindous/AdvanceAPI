@@ -336,7 +336,7 @@ public class Advancement implements Keyed {
 
     private static final float DEF_DX = 1.6f;
     private static final float SHIFT = 0.25f;
-    private static final float DEF_DY = 1f;
+    private static final float DEF_DY = 1.2f;
     private void position(final List<Advancement> fin, boolean shift) {
         if (fin.isEmpty()) return;
         final Advancement[] chlds = children.toArray(Advancement[]::new);

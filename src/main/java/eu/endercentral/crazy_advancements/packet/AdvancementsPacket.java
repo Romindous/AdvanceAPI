@@ -96,7 +96,6 @@ public class AdvancementsPacket {
 		
 		//Create Packet
 
-        player.sendMessage("hi2 " + advancements.size());
         return new ClientboundUpdateAdvancementsPacket(isReset(), advancements, removedAdvancements, progress, true);
 	}
 	

@@ -106,11 +106,9 @@ public final class AdvancementManager {
 			boolean visible = display.isVisible(player, adv);
 			adv.saveVisibilityStatus(player, visible);
 
-            player.sendMessage("adv " + adv.key().asMinimalString() + " " + visible);
 			if (visible) advs.add(adv);
 		}
 
-        player.sendMessage("hi1 " + advs.size());
         new AdvancementsPacket(player, false, advs, null).send();
 	}
 	

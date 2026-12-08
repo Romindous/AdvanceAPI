@@ -287,6 +287,22 @@ public class CrazyAdvancementsAPI extends JavaPlugin implements Listener {
 
         //Register Events
         Bukkit.getPluginManager().registerEvents(this, this);
+
+        /*final Advancement root = new Advancement(Key.key("root"), new AdvancementDisplay.Builder(ItemType.ACACIA_CHEST_BOAT).back(BlockType.ACACIA_LOG).title("Root").build());
+
+        final Advancement r1 = new Advancement(root, Key.key("r1"), new AdvancementDisplay.Builder(ItemType.DIAMOND)
+            .visible(AdvancementVisibility.ALWAYS).title("Dia").build());
+        final Advancement r1c1 = new Advancement(r1, Key.key("r1c1"), new AdvancementDisplay.Builder(ItemType.DIAMOND_AXE)
+            .frame(AdvancementFrame.CHALLENGE).visible(AdvancementVisibility.ALWAYS).title("Axe").build());
+        final Advancement r1c2 = new Advancement(r1, Key.key("r1c2"), new AdvancementDisplay.Builder(ItemType.DIAMOND_SPEAR)
+            .frame(AdvancementFrame.GOAL).visible(AdvancementVisibility.ALWAYS).title("Spear").build());
+
+        final Advancement r2 = new Advancement(root, Key.key("r2"), new AdvancementDisplay.Builder(ItemType.ACACIA_DOOR)
+            .visible(AdvancementVisibility.ALWAYS).title("Door").build());
+
+        root.arrange(true);
+
+        fileAdvancementManager.add(root, r1, r2, r1c1, r1c2);*/
     }
 
     @Override
@@ -322,10 +338,7 @@ public class CrazyAdvancementsAPI extends JavaPlugin implements Listener {
 
         //Add Player to File Advancement Manager
         fileAdvancementManager.loadProgress(player);
-        Bukkit.getScheduler().runTaskLater(this, () -> {
-            player.sendMessage("hi " + fileAdvancementManager.getAdvancements().size());
-            fileAdvancementManager.addPlayer(player);
-        }, 2);
+        Bukkit.getScheduler().runTaskLater(this, () -> fileAdvancementManager.addPlayer(player), 2);
     }
 
     @EventHandler
