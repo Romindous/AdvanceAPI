@@ -4,6 +4,7 @@
 ## About
 
 Forked from CrazyAdvancementsAPI, which is an API for creating and managing Advancements programmatically.
+Originally made by `ZockerAxel`, updated by myself and `gecko10000`.
 
 ## Differences From Previous Versions
 
