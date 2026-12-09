@@ -15,7 +15,7 @@ plugins {
 
 
 dependencies {
-    paperweight.paperDevBundle("26.4-rc-2.build.+")
+    paperweight.paperDevBundle("26.4.build.+")
 //  compileOnly(fileTree("libs"))
 }
 
